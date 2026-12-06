@@ -38,7 +38,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('delivery');
-  const [selectedState, setSelectedState] = useState<string>('Lagos');
+  const [selectedState, setSelectedState] = useState<string>('');
   const [deliveryDetails, setDeliveryDetails] = useState<DeliveryDetails>(() => {
     try { const saved = localStorage.getItem(DELIVERY_DETAILS_KEY); return saved ? { ...EMPTY_DELIVERY_DETAILS, ...JSON.parse(saved) } : EMPTY_DELIVERY_DETAILS; }
     catch { return EMPTY_DELIVERY_DETAILS; }
@@ -135,7 +135,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Delivery calculation based on Nigerian states
   const getDeliveryFee = () => {
-    if (fulfillmentType === 'pickup' || items.length === 0) return 0;
+    if (fulfillmentType === 'pickup' || items.length === 0 || !selectedState) return 0;
     const fees: Record<string, number> = {
       Lagos: 2500,
       'Federal Capital Territory': 4500,
