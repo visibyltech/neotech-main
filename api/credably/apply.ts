@@ -13,7 +13,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({
       success: false,
       code: 'CREDABLY_NOT_CONFIGURED',
-      error: 'Credably merchant checkout is not connected yet. The store needs Credably's merchant SDK or API checkout-session contract. No application has been submitted.',
+      error: "Credably merchant checkout is not connected yet. The store needs Credably merchant SDK or API checkout-session contract. No application has been submitted.",
     });
   }
 
