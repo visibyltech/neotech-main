@@ -139,43 +139,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fees: Record<string, number> = {
       Lagos: 2500,
       'Federal Capital Territory': 4500,
-      Ogun: 3500,
-      Oyo: 4000,
       Rivers: 5000,
+      Oyo: 4000,
+      Ogun: 3500,
       Delta: 5000,
-      Edo: 5000,
-      Bayelsa: 5500,
-      'Akwa Ibom': 5500,
-      'Cross River': 5500,
-      Abia: 5500,
-      Anambra: 5500,
-      Imo: 5500,
-      Enugu: 5500,
-      Ebonyi: 6000,
-      Ondo: 5000,
-      Ekiti: 5000,
-      Osun: 5000,
-      Kwara: 6000,
-      Kogi: 6000,
-      Benue: 6500,
-      Plateau: 6500,
-      Nasarawa: 6000,
-      Niger: 6500,
-      Kaduna: 7000,
-      Kano: 7500,
-      Katsina: 8000,
-      Jigawa: 8000,
-      Bauchi: 7500,
-      Gombe: 8000,
-      Adamawa: 8500,
-      Taraba: 8500,
-      Borno: 9000,
-      Yobe: 9000,
-      Sokoto: 8500,
-      Kebbi: 8500,
-      Zamfara: 8500,
+      Enugu: 5000,
+      Kano: 5500,
     };
-    return fees[selectedState] ?? 7000;
+    // Keep the existing store's ₦5,000 fallback for states without a
+    // separately configured delivery rate.
+    return fees[selectedState] ?? 5000;
   };
 
   const deliveryFee = getDeliveryFee();
