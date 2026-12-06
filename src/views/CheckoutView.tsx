@@ -115,21 +115,58 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
         setErrorMessage('Buy Now Pay Later and Save to Buy currently apply to one product at a time. Please keep only one product in your cart to continue.');
         return;
       }
-      onNavigate(paymentMethod === 'save-to-buy' ? 'save-to-buy' : 'bnpl', {
-        productId: items[0].productId,
-        delivery: {
-          fulfillmentType,
-          state: selectedState,
-          lga: deliveryLga.trim(),
-          fullAddress: fullAddress.trim(),
-          instructions: deliveryInstructions.trim(),
-          recipientName: customerName.trim(),
-          recipientPhone: customerPhone.trim(),
-          customerEmail: customerEmail.trim(),
-          deliveryFee,
-          total: totalPrice,
-        },
-      });
+
+      if (paymentMethod === 'save-to-buy') {
+        onNavigate('save-to-buy', { productId: items[0].productId });
+        return;
+      }
+
+      if (!customerEmail.trim()) {
+        setErrorMessage('Please provide your email address before continuing to Credably.');
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const item = items[0];
+        const response = await fetch('/api/credably/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: firebaseUser.uid,
+            customerName: customerName.trim(),
+            customerEmail: customerEmail.trim(),
+            customerPhone: customerPhone.trim(),
+            productId: item.productId,
+            productName: item.product.name,
+            productPrice: item.product.price * item.quantity,
+            quantity: item.quantity,
+            selectedColor: item.selectedColor,
+            selectedStorage: item.selectedStorage,
+            fulfillmentType,
+            delivery: fulfillmentType === 'delivery' ? {
+              state: selectedState,
+              lga: deliveryLga.trim(),
+              fullAddress: fullAddress.trim(),
+              instructions: deliveryInstructions.trim(),
+              recipientName: customerName.trim(),
+              recipientPhone: customerPhone.trim(),
+              deliveryFee,
+            } : { pickup: true },
+            total: totalPrice,
+            returnUrl: window.location.origin,
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result?.success || !result?.checkoutUrl) {
+          throw new Error(result?.error || 'Credably checkout could not be started. No application was submitted.');
+        }
+        window.location.assign(result.checkoutUrl);
+      } catch (err: any) {
+        setErrorMessage(err.message || 'Unable to connect to Credably. No application was submitted.');
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -471,7 +508,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
             ) : (
               <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300">
                 {paymentMethod === 'credably-bnpl'
-                  ? 'Continue to the Credably application to review the financing terms and submit your application.'
+                  ? 'Enter your delivery details below. After you proceed, Credably will handle eligibility, identity checks, loan terms and the application.'
                   : 'Continue to Save to Buy to choose your savings duration and payment frequency.'}
                 {items.length > 1 && (
                   <p className="mt-2 text-amber-400">Financing applies to one product at a time. Remove other items from your cart before continuing.</p>
