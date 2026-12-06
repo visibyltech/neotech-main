@@ -53,7 +53,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <div className="space-y-16 pb-16">
       {/* 1. Hero Promotional Slider */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <HeroSlider banners={banners} onNavigate={onNavigate} />
+        <HeroSlider products={visibleProducts} onNavigate={onNavigate} onOpenProduct={onOpenProduct} />
       </section>
 
       {/* 2. Compact Three Purchasing Methods */}
