@@ -32,20 +32,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenProduct,
   onNavigate,
 }) => {
-  const brandNewIPhones = products.filter(
+  const visibleProducts = products.filter(p => !p.isHidden);
+
+  const brandNewIPhones = visibleProducts.filter(
     p => p.categoryId === 'apple-iphone' && p.condition === 'brand-new'
   );
 
-  const ukUsedIPhones = products.filter(
+  const ukUsedIPhones = visibleProducts.filter(
     p => p.categoryId === 'apple-iphone' && p.condition === 'uk-used'
   );
 
-  const androidSmartphones = products.filter(
+  const androidSmartphones = visibleProducts.filter(
     p => p.categoryId === 'samsung' || p.categoryId === 'google-pixel' || p.categoryId === 'other-android'
   );
 
-  const featuredProducts = products.filter(p => p.featured);
-  const bestSellers = products.filter(p => p.isBestSeller);
+  const featuredProducts = visibleProducts.filter(p => p.featured);
+  const bestSellers = visibleProducts.filter(p => p.isBestSeller);
 
   return (
     <div className="space-y-16 pb-16">
