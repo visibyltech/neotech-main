@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Trash2, Plus, Minus, ArrowRight, ShoppingBag, ShieldCheck, ArrowLeft, Truck, Store } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { formatNaira } from '../utils/formatters';
@@ -18,7 +18,6 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate, onOpenProduct })
     fulfillmentType,
     setFulfillmentType,
     selectedState,
-    setSelectedState,
     deliveryFee,
     totalPrice,
   } = useCart();
@@ -197,7 +196,7 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate, onOpenProduct })
 
             {fulfillmentType === 'delivery' && (
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs text-slate-300">
-                Enter your delivery state, local government area and full address on the checkout page.
+                Select your state, local government area and delivery address during checkout. Delivery fee is calculated from your selected state.
               </div>
             )}
 
@@ -223,7 +222,7 @@ export const CartView: React.FC<CartViewProps> = ({ onNavigate, onOpenProduct })
                   {fulfillmentType === 'pickup' ? (
                     <span className="text-emerald-400">FREE</span>
                   ) : (
-                    formatNaira(deliveryFee)
+                    (selectedState ? formatNaira(deliveryFee) : 'Calculated at checkout')
                   )}
                 </span>
               </div>
