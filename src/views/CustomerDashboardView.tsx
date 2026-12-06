@@ -17,6 +17,7 @@ import {
   Copy,
   FileText,
   Building,
+  Smartphone,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -157,6 +158,14 @@ export const CustomerDashboardView: React.FC<CustomerDashboardViewProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => onNavigate('swap')}
+            className="px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-semibold text-xs border border-emerald-500/30 flex items-center gap-1.5 transition"
+          >
+            <Smartphone className="w-4 h-4" />
+            <span>My Swap Requests</span>
+          </button>
+
           {isAdmin && (
             <button
               onClick={() => onNavigate('admin')}
