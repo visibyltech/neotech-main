@@ -126,10 +126,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
       setIsSubmitting(true);
       try {
         const item = items[0];
+        const firebaseToken = await firebaseUser.getIdToken();
         const response = await fetch('/api/credably/apply', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${firebaseToken}`,
+          },
           body: JSON.stringify({
+            applicationNumber: 'NTG_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
             userId: firebaseUser.uid,
             customerName: customerName.trim(),
             customerEmail: customerEmail.trim() || firebaseUser.email || '',
