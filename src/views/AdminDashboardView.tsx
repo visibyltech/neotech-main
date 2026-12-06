@@ -24,6 +24,8 @@ import {
   Save,
   Check,
   RotateCcw,
+  Menu,
+  X,
 } from 'lucide-react';
 import {
   Product,
@@ -57,6 +59,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 }) => {
   const { firebaseUser, isAdmin } = useAuth();
 
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<
     'overview' | 'products' | 'orders' | 'payments' | 'bnpl' | 'savings' | 'banners' | 'settings'
   >('overview');
@@ -239,16 +242,30 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <ShieldCheck className="w-10 h-10 text-red-400 mx-auto mb-3" />
           <h1 className="text-xl font-bold mb-2">Administrator access restricted</h1>
           <p className="text-sm text-slate-400">Sign in with the authorised Neo Tech Gadget administrator email to access this area.</p>
-          <button onClick={() => onNavigate('home')} className="mt-5 px-5 py-2.5 rounded-xl bg-red-600 text-white font-semibold">Return to store</button>
+          <button onClick={() => { setMobileNavOpen(false); onNavigate('home'); }} className="mt-5 px-5 py-2.5 rounded-xl bg-red-600 text-white font-semibold">Return to store</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-950 text-slate-100 flex flex-col md:flex-row">
+      {/* Mobile admin header */}
+      <div className="md:hidden sticky top-0 z-40 flex items-center justify-between bg-slate-900 border-b border-slate-800 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center font-bold">NT</div>
+          <div>
+            <p className="text-sm font-extrabold text-white">Neo Tech Admin</p>
+            <p className="text-[10px] text-slate-400">Operations Console</p>
+          </div>
+        </div>
+        <button type="button" onClick={() => setMobileNavOpen(!mobileNavOpen)} aria-label={mobileNavOpen ? 'Close admin menu' : 'Open admin menu'} className="p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white">
+          {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
+      {mobileNavOpen && <button type="button" aria-label="Close admin menu overlay" onClick={() => setMobileNavOpen(false)} className="md:hidden fixed inset-0 z-40 bg-black/60" />}
       {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 bg-slate-900 border-r border-slate-800 p-4 sm:p-6 space-y-6 shrink-0">
+      <aside className={"fixed md:sticky inset-y-0 left-0 z-50 md:z-30 w-[min(84vw,300px)] md:w-64 md:h-screen md:top-0 bg-slate-900 border-r border-slate-800 p-4 sm:p-6 space-y-6 shrink-0 overflow-y-auto transition-transform duration-200 md:translate-x-0 " + (mobileNavOpen ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center font-bold shadow-lg shadow-red-600/40">
             NT
@@ -261,7 +278,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         <nav className="space-y-1 text-xs font-semibold">
           <button
-            onClick={() => setActiveSection('overview')}
+            onClick={() => { setActiveSection('overview'); setMobileNavOpen(false); }}
             className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition ${
               activeSection === 'overview' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
@@ -271,7 +288,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </button>
 
           <button
-            onClick={() => setActiveSection('products')}
+            onClick={() => { setActiveSection('products'); setMobileNavOpen(false); }}
             className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between transition ${
               activeSection === 'products' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
@@ -288,7 +305,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </button>
 
           <button
-            onClick={() => setActiveSection('orders')}
+            onClick={() => { setActiveSection('orders'); setMobileNavOpen(false); }}
             className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between transition ${
               activeSection === 'orders' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
@@ -305,7 +322,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </button>
 
           <button
-            onClick={() => setActiveSection('payments')}
+            onClick={() => { setActiveSection('payments'); setMobileNavOpen(false); }}
             className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between transition ${
               activeSection === 'payments' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
@@ -322,7 +339,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </button>
 
           <button
-            onClick={() => setActiveSection('savings')}
+            onClick={() => { setActiveSection('savings'); setMobileNavOpen(false); }}
             className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between transition ${
               activeSection === 'savings' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
@@ -339,7 +356,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </button>
 
           <button
-            onClick={() => setActiveSection('bnpl')}
+            onClick={() => { setActiveSection('bnpl'); setMobileNavOpen(false); }}
             className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between transition ${
               activeSection === 'bnpl' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
@@ -356,7 +373,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </button>
 
           <button
-            onClick={() => setActiveSection('banners')}
+            onClick={() => { setActiveSection('banners'); setMobileNavOpen(false); }}
             className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition ${
               activeSection === 'banners' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
@@ -366,7 +383,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </button>
 
           <button
-            onClick={() => setActiveSection('settings')}
+            onClick={() => { setActiveSection('settings'); setMobileNavOpen(false); }}
             className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition ${
               activeSection === 'settings' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
@@ -388,7 +405,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 sm:p-8 overflow-y-auto space-y-6">
+      <main className="min-w-0 w-full flex-1 p-4 sm:p-8 overflow-x-hidden space-y-6">
         {/* Feedback Alert */}
         {feedbackMsg && (
           <div className="p-3.5 rounded-2xl bg-emerald-950/70 border border-emerald-500 text-emerald-300 text-xs flex items-center gap-2 animate-in fade-in">
@@ -457,8 +474,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         {/* SECTION 2: PRODUCTS MANAGEMENT */}
         {activeSection === 'products' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="min-w-0">
                 <h1 className="text-2xl font-black text-white tracking-tight">Smartphone Catalogue & Stock</h1>
                 <p className="text-xs text-slate-400 mt-0.5">Manage iPhone conditions, specs, prices, and stock units</p>
               </div>
@@ -474,7 +491,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   });
                   setIsProductModalOpen(true);
                 }}
-                className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-red-600/30 transition"
+                className="w-full sm:w-auto shrink-0 justify-center px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-red-600/30 transition"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add New Smartphone</span>
@@ -482,8 +499,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </div>
 
             {/* Products Table */}
-            <div className="rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden">
-              <table className="w-full text-left text-xs">
+            <div className="w-full max-w-full rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden">
+              <div className="w-full max-w-full overflow-x-auto overscroll-x-contain touch-pan-x" style={{ WebkitOverflowScrolling: "touch" }}>
+              <table className="min-w-[760px] w-full text-left text-xs">
                 <thead className="bg-slate-950 text-slate-400 text-[10px] uppercase border-b border-slate-800">
                   <tr>
                     <th className="py-3 px-4">Device</th>
@@ -551,6 +569,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
