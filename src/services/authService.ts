@@ -1,15 +1,13 @@
 import {
-  signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
   User as FirebaseUser,
-  onAuthStateChanged,
   updateProfile,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db } from '../firebase';
 import { UserProfile, SavedAddress } from '../types';
 
 const ADMIN_EMAIL = 'neotechgadget001@gmail.com';
@@ -84,14 +82,6 @@ export const authService = {
     return profile;
   },
 
-  async loginWithGoogle(): Promise<UserProfile> {
-    const cred = await signInWithPopup(auth, googleProvider);
-    let profile = await this.getUserProfile(cred.user.uid);
-    if (!profile) {
-      profile = await this.createUserProfile(cred.user);
-    }
-    return profile;
-  },
 
   async logout(): Promise<void> {
     await signOut(auth);
