@@ -12,11 +12,22 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Product, Category, Banner } from '../types';
-import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_BANNERS } from './seedData';
+import { INITIAL_CATEGORIES, INITIAL_BANNERS } from './seedData';
+import { LEGACY_CATALOG_GZIP_BASE64 } from './legacyCatalogData';
+import { LEGACY_CATALOG_GZIP_BASE64 } from './legacyCatalogData';
 
 const PRODUCTS_COL = 'products';
 const CATEGORIES_COL = 'categories';
 const BANNERS_COL = 'banners';
+
+let legacyProductsCache: Product[] | null = null;
+async function getLegacyProducts(): Promise<Product[]> {
+  if (legacyProductsCache) return legacyProductsCache;
+  const bytes = Uint8Array.from(atob(LEGACY_CATALOG_GZIP_BASE64), char => char.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  legacyProductsCache = JSON.parse(await new Response(stream).text()) as Product[];
+  return legacyProductsCache;
+}
 
 export const productsService = {
   // Bootstrap & Seed Database if empty
@@ -25,7 +36,7 @@ export const productsService = {
       const snap = await getDocs(collection(db, PRODUCTS_COL));
       if (snap.empty) {
         console.log('Seeding initial products into Firestore...');
-        for (const prod of INITIAL_PRODUCTS) {
+        for (const prod of await getLegacyProducts()) {
           await setDoc(doc(db, PRODUCTS_COL, prod.id), prod);
         }
       }
@@ -52,12 +63,12 @@ export const productsService = {
     try {
       const snap = await getDocs(collection(db, PRODUCTS_COL));
       if (snap.empty) {
-        return INITIAL_PRODUCTS;
+        return await getLegacyProducts();
       }
       return snap.docs.map(d => ({ ...d.data(), id: d.id } as Product));
     } catch (err) {
       console.warn('Falling back to local catalog:', err);
-      return INITIAL_PRODUCTS;
+      return await getLegacyProducts();
     }
   },
 
@@ -67,10 +78,10 @@ export const productsService = {
       if (snap.exists()) {
         return { ...snap.data(), id: snap.id } as Product;
       }
-      return INITIAL_PRODUCTS.find(p => p.id === id) || null;
+      return (await getLegacyProducts()).find(p => p.id === id) || null;
     } catch (err) {
-      handleFirestoreError(err, OperationType.GET, `${PRODUCTS_COL}/${id}`);
-      return INITIAL_PRODUCTS.find(p => p.id === id) || null;
+      console.warn('Falling back to imported product:', err);
+      return (await getLegacyProducts()).find(p => p.id === id) || null;
     }
   },
 
