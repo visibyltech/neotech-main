@@ -121,11 +121,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
         return;
       }
 
-      if (!customerEmail.trim()) {
-        setErrorMessage('Please provide your email address before continuing to Credably.');
-        return;
-      }
-
       setIsSubmitting(true);
       try {
         const item = items[0];
@@ -135,7 +130,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
           body: JSON.stringify({
             userId: firebaseUser.uid,
             customerName: customerName.trim(),
-            customerEmail: customerEmail.trim(),
+            customerEmail: customerEmail.trim() || firebaseUser.email || '',
             customerPhone: customerPhone.trim(),
             productId: item.productId,
             productName: item.product.name,
@@ -396,7 +391,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
         <div className="lg:col-span-12">          {/* Payment method selector and instructions */}
           <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-5">
             <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">1</span>
               Payment Method
             </h3>
 
@@ -520,9 +515,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
         {/* Left Column: Customer & Delivery Details */}
         <div className="lg:col-span-7 space-y-6">
           {/* Customer Info Card */}
-          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
+          {paymentMethod !== 'credably-bnpl' && <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
             <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">2</span>
               Customer Details
             </h3>
 
@@ -563,17 +558,43 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
                 />
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Fulfillment Details Card */}
           <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
             <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">3</span>
               {fulfillmentType === 'delivery' ? 'Delivery Address in Nigeria' : 'Store Pickup Location'}
             </h3>
 
             {fulfillmentType === 'delivery' ? (
               <div className="space-y-4 text-xs">
+                {paymentMethod === 'credably-bnpl' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1">Recipient's Full Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="Name of person receiving the device"
+                        className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1">Recipient's Phone Number *</label>
+                      <input
+                        type="tel"
+                        required
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        placeholder="Phone number for delivery"
+                        className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
+                      />
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-slate-300 font-medium mb-1">State</label>
