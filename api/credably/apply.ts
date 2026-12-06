@@ -13,13 +13,13 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({
       success: false,
       code: 'CREDABLY_NOT_CONFIGURED',
-      error: 'Credably checkout is not active yet. No application has been submitted. Please contact the store for assistance.',
+      error: 'Credably merchant checkout is not connected yet. The store needs Credably's merchant SDK or API checkout-session contract. No application has been submitted.',
     });
   }
 
   return res.status(501).json({
     success: false,
     code: 'CREDABLY_ADAPTER_REQUIRED',
-    error: 'Credably merchant API adapter is not yet enabled. No application has been submitted.',
+    error: 'Credably checkout-session adapter is not implemented because the merchant API request and redirect contract has not been provided. No application has been submitted.',
   });
 }
