@@ -10,7 +10,7 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { UserProfile, SavedAddress } from '../types';
 
-const ADMIN_EMAIL = 'neotechgadget001@gmail.com';
+const ADMIN_EMAIL = 'neotechgadgets.ng@gmail.com';
 const USERS_COL = 'users';
 const ADMINS_COL = 'admins';
 
