@@ -38,7 +38,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('delivery');
-  const [selectedState, setSelectedState] = useState<string>('Lagos Mainland');
+  const [selectedState, setSelectedState] = useState<string>('Lagos');
   const [deliveryDetails, setDeliveryDetails] = useState<DeliveryDetails>(() => {
     try { const saved = localStorage.getItem(DELIVERY_DETAILS_KEY); return saved ? { ...EMPTY_DELIVERY_DETAILS, ...JSON.parse(saved) } : EMPTY_DELIVERY_DETAILS; }
     catch { return EMPTY_DELIVERY_DETAILS; }
@@ -136,18 +136,46 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Delivery calculation based on Nigerian states
   const getDeliveryFee = () => {
     if (fulfillmentType === 'pickup' || items.length === 0) return 0;
-    switch (selectedState) {
-      case 'Lagos Mainland': return 2500;
-      case 'Lagos Island': return 3500;
-      case 'Abuja (FCT)': return 4500;
-      case 'Rivers (Port Harcourt)': return 5000;
-      case 'Oyo (Ibadan)': return 4000;
-      case 'Ogun': return 3500;
-      case 'Delta': return 5000;
-      case 'Enugu': return 5000;
-      case 'Kano': return 5500;
-      default: return 5000;
-    }
+    const fees: Record<string, number> = {
+      Lagos: 2500,
+      'Federal Capital Territory': 4500,
+      Ogun: 3500,
+      Oyo: 4000,
+      Rivers: 5000,
+      Delta: 5000,
+      Edo: 5000,
+      Bayelsa: 5500,
+      'Akwa Ibom': 5500,
+      'Cross River': 5500,
+      Abia: 5500,
+      Anambra: 5500,
+      Imo: 5500,
+      Enugu: 5500,
+      Ebonyi: 6000,
+      Ondo: 5000,
+      Ekiti: 5000,
+      Osun: 5000,
+      Kwara: 6000,
+      Kogi: 6000,
+      Benue: 6500,
+      Plateau: 6500,
+      Nasarawa: 6000,
+      Niger: 6500,
+      Kaduna: 7000,
+      Kano: 7500,
+      Katsina: 8000,
+      Jigawa: 8000,
+      Bauchi: 7500,
+      Gombe: 8000,
+      Adamawa: 8500,
+      Taraba: 8500,
+      Borno: 9000,
+      Yobe: 9000,
+      Sokoto: 8500,
+      Kebbi: 8500,
+      Zamfara: 8500,
+    };
+    return fees[selectedState] ?? 7000;
   };
 
   const deliveryFee = getDeliveryFee();
