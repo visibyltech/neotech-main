@@ -1,5 +1,3 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
-
 /**
  * Fail closed until the merchant-specific Credably API contract is configured.
  * Never generate a local reference and tell a customer that Credably received
