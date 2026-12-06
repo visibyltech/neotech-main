@@ -209,6 +209,42 @@ export interface BNPLApplication {
   updatedAt?: string;
 }
 
+export type SwapRequestStatus = 'pending' | 'reviewing' | 'approved' | 'rejected' | 'contacted';
+
+export interface SwapRequest {
+  id: string;
+  userId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  targetProductId: string;
+  targetProductName: string;
+  targetProductPrice: number;
+  currentPhoneBrand: string;
+  currentPhoneModel: string;
+  currentPhoneStorage: string;
+  currentPhoneRam: string;
+  currentPhoneCondition: 'brand-new' | 'used';
+  batteryHealth: string;
+  hasCracks: boolean;
+  hasScreenIssues: boolean;
+  hasOtherFaults: boolean;
+  faultDetails: string;
+  accessoriesIncluded: string;
+  ownershipProofUrl: string;
+  ownershipProofName: string;
+  wantsCredably: boolean;
+  status: SwapRequestStatus;
+  adminNotes?: string;
+  customerMessage?: string;
+  assessedTradeInValue?: number;
+  balanceDue?: number;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface BankDetails {
   bankName: string;
   accountName: string;
