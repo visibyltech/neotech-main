@@ -1,108 +1,127 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowRight, Sparkles, Shield, PiggyBank, CreditCard } from 'lucide-react';
-import { Banner } from '../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, PiggyBank, ShoppingBag } from 'lucide-react';
+import { Product } from '../types';
+import { formatNaira } from '../utils/formatters';
 
 interface HeroSliderProps {
-  banners: Banner[];
+  products: Product[];
   onNavigate: (view: string, params?: any) => void;
+  onOpenProduct: (product: Product) => void;
 }
 
-export const HeroSlider: React.FC<HeroSliderProps> = ({ banners, onNavigate }) => {
-  const activeBanners = banners.filter(b => b.isActive);
+export const HeroSlider: React.FC<HeroSliderProps> = ({ products, onNavigate, onOpenProduct }) => {
+  // Use real, visible products and their existing catalogue photos for every slide.
+  const slides = useMemo(() => {
+    const available = products.filter(product =>
+      !product.isHidden && product.stock > 0 && product.images?.some(Boolean)
+    );
+    const featured = available.filter(product => product.featured || product.isBestSeller);
+    return featured.length >= 2 ? featured : available;
+  }, [products]);
+
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
-    if (activeBanners.length <= 1) return;
-    const timer = setInterval(() => {
-      setCurrentIndex(prev => (prev + 1) % activeBanners.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [activeBanners.length]);
+    setCurrentIndex(0);
+  }, [slides.length]);
 
-  if (activeBanners.length === 0) return null;
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setCurrentIndex(index => (index + 1) % slides.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
 
-  const current = activeBanners[currentIndex];
+  if (slides.length === 0) {
+    return (
+      <section className="relative min-h-[340px] overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 p-8 flex items-center">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-red-400 mb-3">Neo Tech Gadget</p>
+          <h1 className="text-3xl sm:text-4xl font-black text-white">Find your next smartphone</h1>
+          <p className="mt-3 text-slate-300">Explore our available smartphones and gadgets.</p>
+          <button onClick={() => onNavigate('products')} className="mt-6 rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white">Shop devices</button>
+        </div>
+      </section>
+    );
+  }
+
+  const current = slides[currentIndex % slides.length];
+  const image = current.images.find(Boolean) || '';
 
   return (
-    <div className="relative w-full overflow-hidden rounded-3xl bg-slate-950 border border-slate-800/80 shadow-2xl">
-      <div className="relative min-h-[380px] sm:min-h-[440px] md:min-h-[480px] flex items-center">
-        {/* Background photo with atmospheric dark gradient overlay */}
-        <div className="absolute inset-0 z-0">
-          <img
-            src={current.imageUrl}
-            alt={current.title}
-            className="w-full h-full object-cover object-center scale-105 transition-transform duration-1000 ease-out"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/85 to-slate-950/40"></div>
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
-        </div>
+    <section className="relative isolate w-full min-h-[350px] sm:min-h-[410px] overflow-hidden rounded-3xl border border-slate-800 bg-slate-950 shadow-2xl">
+      {/* The blurred full-bleed layer uses a real image from the product catalogue. */}
+      <img
+        key={current.id + '-background'}
+        src={image}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-[2px] transition-opacity duration-700"
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-slate-950/25" />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/10" />
 
-        {/* Slide Content */}
-        <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 py-12 flex flex-col justify-center max-w-2xl">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase mb-4 bg-red-600/20 text-red-400 border border-red-500/30 w-fit backdrop-blur-md">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
-            {current.badge || 'PROMOTIONAL SPECIAL'}
-          </div>
-
-          {/* Title */}
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-[1.15] mb-4">
-            {current.title}
+      <div className="relative z-10 grid min-h-[350px] sm:min-h-[410px] grid-cols-[1.08fr_0.92fr] items-center gap-1 px-5 py-8 sm:px-10 sm:py-10">
+        <div className="min-w-0 py-3">
+          <span className="inline-flex rounded-full border border-red-500/40 bg-red-600/15 px-3 py-1 text-[9px] sm:text-xs font-extrabold uppercase tracking-wider text-red-300 backdrop-blur">
+            Featured device
+          </span>
+          <h1 className="mt-4 text-2xl sm:text-4xl md:text-5xl font-black leading-tight tracking-tight text-white">
+            {current.name}
           </h1>
-
-          {/* Subtitle */}
-          <p className="text-sm sm:text-base text-slate-300 font-normal leading-relaxed mb-8 max-w-lg">
-            {current.subtitle}
+          <p className="mt-3 text-base sm:text-xl font-extrabold text-white">{formatNaira(current.price)}</p>
+          <p className="mt-2 text-[11px] sm:text-sm text-slate-300">
+            {current.condition === 'brand-new' ? 'Brand new' : 'Quality-checked UK-used'} · {current.brand}
           </p>
-
-          {/* Action CTAs */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="mt-5 flex flex-col sm:flex-row flex-wrap gap-2">
             <button
-              onClick={() => {
-                if (current.ctaLink.includes('save-to-buy')) {
-                  onNavigate('save-to-buy');
-                } else if (current.ctaLink.includes('bnpl')) {
-                  onNavigate('bnpl');
-                } else if (current.ctaLink.includes('apple-iphone')) {
-                  onNavigate('products', { category: 'apple-iphone' });
-                } else {
-                  onNavigate('products');
-                }
-              }}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-semibold text-sm shadow-xl shadow-red-600/30 flex items-center gap-2 hover:gap-3 transition-all"
+              type="button"
+              onClick={() => onOpenProduct(current)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-red-950/40 transition hover:bg-red-500"
             >
-              <span>{current.ctaText || 'Shop Now'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ShoppingBag className="h-4 w-4" /> View device <ArrowRight className="h-4 w-4" />
             </button>
-
             <button
-              onClick={() => onNavigate('save-to-buy')}
-              className="px-5 py-3 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-emerald-500/50 font-medium text-sm flex items-center gap-2 transition backdrop-blur-md"
+              type="button"
+              onClick={() => onNavigate('save-to-buy', { productId: current.id })}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-slate-950/65 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-200 backdrop-blur transition hover:bg-emerald-950/70"
             >
-              <PiggyBank className="w-4 h-4 text-emerald-400" />
-              <span>Save to Buy Option</span>
+              <PiggyBank className="h-4 w-4" /> Save to Buy
             </button>
           </div>
         </div>
 
-        {/* Indicator dots */}
-        {activeBanners.length > 1 && (
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
-            {activeBanners.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => setCurrentIndex(idx)}
-                className={`h-2 rounded-full transition-all ${
-                  idx === currentIndex
-                    ? 'w-8 bg-red-500 shadow-md shadow-red-500/50'
-                    : 'w-2 bg-slate-600 hover:bg-slate-400'
-                }`}
-                aria-label={`Slide ${idx + 1}`}
-              />
-            ))}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => onOpenProduct(current)}
+          aria-label={'View ' + current.name}
+          className="relative flex h-[250px] sm:h-[330px] min-w-0 items-center justify-center"
+        >
+          <div className="absolute inset-4 rounded-full bg-white/10 blur-3xl" />
+          <img
+            key={current.id + '-product'}
+            src={image}
+            alt={current.name}
+            className="relative z-10 max-h-full max-w-full object-contain drop-shadow-[0_24px_35px_rgba(0,0,0,0.65)] transition-transform duration-700"
+          />
+        </button>
       </div>
-    </div>
+
+      {slides.length > 1 && (
+        <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-slate-950/55 px-3 py-2 backdrop-blur">
+          {slides.slice(0, 8).map((product, index) => (
+            <button
+              key={product.id}
+              type="button"
+              onClick={() => setCurrentIndex(index)}
+              aria-label={'Show ' + product.name}
+              aria-current={index === currentIndex ? 'true' : undefined}
+              className={'h-2 rounded-full transition-all ' + (index === currentIndex ? 'w-7 bg-red-500' : 'w-2 bg-slate-500 hover:bg-slate-300')}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 };
