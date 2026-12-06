@@ -8,6 +8,7 @@ import {
   Zap,
   Maximize2,
   X,
+  Repeat2,
 } from 'lucide-react';
 import { Product } from '../types';
 import { formatNaira } from '../utils/formatters';
@@ -190,6 +191,15 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 <span>Checkout Now</span>
               </button>
             </div>
+            <button
+              type="button"
+              disabled={isOutOfStock}
+              onClick={() => onNavigate('swap', { productId: product.id })}
+              className="w-full rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-4 py-3 text-sm font-bold text-emerald-300 flex items-center justify-center gap-2 transition"
+            >
+              <Repeat2 className="w-4 h-4" />
+              Swap Your Old Phone for This
+            </button>
           </div>
 
           {/* Description */}
