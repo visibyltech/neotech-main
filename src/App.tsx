@@ -16,6 +16,7 @@ import { SaveToBuyPlannerView } from './views/SaveToBuyPlannerView';
 import { CredablyBNPLView } from './views/CredablyBNPLView';
 import { CustomerDashboardView } from './views/CustomerDashboardView';
 import { OrderTrackingView } from './views/OrderTrackingView';
+import { SwapRequestsView } from './views/SwapRequestsView';
 import { AdminDashboardView } from './views/AdminDashboardView';
 import { productsService } from './services/productsService';
 import { settingsService } from './services/settingsService';
@@ -181,6 +182,14 @@ function MainApp() {
 
         {currentView === 'bnpl' && (
           <CredablyBNPLView
+            products={products}
+            initialProductId={viewParams.productId}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {currentView === 'swap' && (
+          <SwapRequestsView
             products={products}
             initialProductId={viewParams.productId}
             onNavigate={handleNavigate}
