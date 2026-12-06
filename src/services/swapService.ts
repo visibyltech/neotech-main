@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { SwapRequest, SwapRequestStatus } from '../types';
 
@@ -53,6 +53,9 @@ export const swapService = {
     reviewedBy: string
   ): Promise<void> {
     const requestRef = doc(db, SWAPS_COL, id);
+    const existing = await getDoc(requestRef);
+    if (!existing.exists()) throw new Error('Swap request not found.');
+    const requestData = existing.data() as SwapRequest;
     const update: Record<string, unknown> = {
       status: updates.status,
       adminNotes: updates.adminNotes || '',
@@ -63,7 +66,7 @@ export const swapService = {
     };
     if (updates.assessedTradeInValue !== undefined) {
       update.assessedTradeInValue = updates.assessedTradeInValue;
-      update.balanceDue = Math.max(0, Number((0).toFixed(2)) + updates.assessedTradeInValue * -1);
+      update.balanceDue = Math.max(0, requestData.targetProductPrice - updates.assessedTradeInValue);
     }
     try {
       await updateDoc(requestRef, update);
