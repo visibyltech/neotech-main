@@ -16,6 +16,7 @@ export interface Product {
   specifications: Record<string, string>;
   warranty: string;
   isAvailable: boolean;
+  isHidden?: boolean;
   // iPhone & Smartphone specific fields
   batteryHealth?: number; // e.g. 88, 92, 100
   simConfig?: 'Physical SIM + eSIM' | 'Dual eSIM' | 'Dual Physical SIM' | 'Single Nano-SIM';
