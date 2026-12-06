@@ -26,6 +26,7 @@ import {
   RotateCcw,
   Menu,
   X,
+  Repeat2,
 } from 'lucide-react';
 import {
   Product,
@@ -39,11 +40,14 @@ import {
   OrderStatus,
   PaymentStatus,
   ProductCondition,
+  SwapRequest,
+  SwapRequestStatus,
 } from '../types';
 import { productsService } from '../services/productsService';
 import { ordersService } from '../services/ordersService';
 import { savingsService } from '../services/savingsService';
 import { bnplService } from '../services/bnplService';
+import { swapService } from '../services/swapService';
 import { settingsService } from '../services/settingsService';
 import { formatNaira, formatDate, getStatusColor } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
@@ -61,7 +65,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<
-    'overview' | 'products' | 'orders' | 'payments' | 'bnpl' | 'savings' | 'banners' | 'settings'
+    'overview' | 'products' | 'orders' | 'payments' | 'bnpl' | 'savings' | 'swaps' | 'banners' | 'settings'
   >('overview');
 
   // Datasets
@@ -72,6 +76,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [savingsPlans, setSavingsPlans] = useState<SavingsPlan[]>([]);
   const [savingsTransactions, setSavingsTransactions] = useState<SavingsTransaction[]>([]);
   const [bnplApps, setBnplApps] = useState<BNPLApplication[]>([]);
+  const [swapRequests, setSwapRequests] = useState<SwapRequest[]>([]);
+  const [swapValues, setSwapValues] = useState<Record<string, string>>({});
+  const [swapNotes, setSwapNotes] = useState<Record<string, string>>({});
+  const [swapMessages, setSwapMessages] = useState<Record<string, string>>({});
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -88,7 +96,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const refreshAllData = async () => {
     setLoading(true);
     try {
-      const [prods, cats, bans, ords, plans, txs, apps, setts] = await Promise.all([
+      const [prods, cats, bans, ords, plans, txs, apps, swaps, setts] = await Promise.all([
         productsService.getAllProducts(),
         productsService.getCategories(),
         productsService.getBanners(),
@@ -96,6 +104,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         savingsService.getAllPlans(),
         savingsService.getAllTransactions(),
         bnplService.getAllApplications(),
+        swapService.getAllRequests(),
         settingsService.getSettings(),
       ]);
 
@@ -106,6 +115,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setSavingsPlans(plans);
       setSavingsTransactions(txs);
       setBnplApps(apps);
+      setSwapRequests(swaps);
       setSettings(setts);
       setSettingsForm(setts);
     } catch (err) {
@@ -233,6 +243,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
   const pendingSavingsCount = savingsTransactions.filter(t => t.status === 'pending').length;
   const pendingBnplCount = bnplApps.filter(a => a.status === 'pending').length;
+  const pendingSwapCount = swapRequests.filter(request => request.status === 'pending' || request.status === 'reviewing').length;
   const lowStockProducts = products.filter(p => p.stock <= 3);
 
   if (!isAdmin) {
@@ -370,6 +381,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 {pendingBnplCount}
               </span>
             )}
+          </button>
+
+          <button
+            onClick={() => { setActiveSection('swaps'); setMobileNavOpen(false); }}
+            className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center justify-between transition ${
+              activeSection === 'swaps' ? 'bg-red-600 text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Repeat2 className="w-4 h-4 text-emerald-400" />
+              <span>Phone Swap Requests</span>
+            </div>
+            {pendingSwapCount > 0 && <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">{pendingSwapCount}</span>}
           </button>
 
           <button
@@ -571,6 +595,94 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* PHONE SWAP REQUESTS */}
+        {activeSection === 'swaps' && (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-black text-white tracking-tight">Phone Swap Requests</h1>
+              <p className="text-xs text-slate-400 mt-1">Review customer devices, inspect proof of ownership, assess trade-in value and contact customers</p>
+            </div>
+            {swapRequests.length === 0 ? (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">No phone swap requests have been submitted yet.</div>
+            ) : swapRequests.map(request => (
+              <article key={request.id} className="rounded-3xl border border-slate-800 bg-slate-900 p-4 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                  <div>
+                    <p className="text-lg font-black text-white">{request.currentPhoneBrand} {request.currentPhoneModel}</p>
+                    <p className="text-sm text-slate-400">Customer wants: {request.targetProductName}</p>
+                    <p className="text-[11px] text-slate-500 mt-1">{formatDate(request.createdAt)} · {request.id}</p>
+                  </div>
+                  <span className={`self-start rounded-full border px-3 py-1 text-[11px] font-bold uppercase ${
+                    request.status === 'approved' || request.status === 'contacted' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' :
+                    request.status === 'rejected' ? 'border-rose-500/30 bg-rose-500/10 text-rose-300' :
+                    request.status === 'reviewing' ? 'border-blue-500/30 bg-blue-500/10 text-blue-300' :
+                    'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                  }`}>{request.status}</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div className="rounded-2xl bg-slate-950 p-4 space-y-1">
+                    <p className="text-[10px] uppercase font-bold text-slate-500">Customer</p>
+                    <p className="font-bold text-white">{request.customerName}</p>
+                    <p className="text-slate-300">{request.customerPhone}</p>
+                    <p className="text-slate-400 break-all">{request.customerEmail}</p>
+                    <a className="inline-flex mt-2 rounded-lg bg-emerald-600/20 px-3 py-2 font-bold text-emerald-300" href={`https://wa.me/${request.customerPhone.replace(/\\D/g, '')}?text=${encodeURIComponent('Hello ' + request.customerName + ', we are contacting you about your Neo Tech phone swap request for ' + request.targetProductName + '.')}`} target="_blank" rel="noreferrer">Contact on WhatsApp</a>
+                  </div>
+                  <div className="rounded-2xl bg-slate-950 p-4 space-y-1">
+                    <p className="text-[10px] uppercase font-bold text-slate-500">Device details</p>
+                    <p className="text-white">Storage: {request.currentPhoneStorage} · RAM: {request.currentPhoneRam}</p>
+                    <p className="text-slate-300">Condition: {request.currentPhoneCondition} · Battery: {request.batteryHealth || 'Not provided'}</p>
+                    <p className="text-slate-300">Cracks: {request.hasCracks ? 'Yes' : 'No'} · Screen issue: {request.hasScreenIssues ? 'Yes' : 'No'} · Other faults: {request.hasOtherFaults ? 'Yes' : 'No'}</p>
+                    {request.faultDetails && <p className="text-amber-200 whitespace-pre-wrap">{request.faultDetails}</p>}
+                    <p className="text-slate-400">Accessories: {request.accessoriesIncluded || 'Not specified'}</p>
+                    <p className="text-slate-400">Target phone price: {formatNaira(request.targetProductPrice)}</p>
+                    <a href={request.ownershipProofUrl} target="_blank" rel="noreferrer" className="inline-flex mt-2 items-center gap-2 rounded-lg bg-blue-500/15 px-3 py-2 font-bold text-blue-300"><FileText className="h-4 w-4" /> View ownership proof</a>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Assessed trade-in value (₦)</label>
+                    <input type="number" min="0" max={request.targetProductPrice} value={swapValues[request.id] ?? String(request.assessedTradeInValue ?? '')} onChange={e => setSwapValues(v => ({...v,[request.id]:e.target.value}))} placeholder="Enter assessed value" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Internal admin notes</label>
+                    <input value={swapNotes[request.id] ?? request.adminNotes ?? ''} onChange={e => setSwapNotes(v => ({...v,[request.id]:e.target.value}))} placeholder="Inspection notes" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Message shown to customer</label>
+                    <input value={swapMessages[request.id] ?? request.customerMessage ?? ''} onChange={e => setSwapMessages(v => ({...v,[request.id]:e.target.value}))} placeholder="Tell customer what happens next" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+                  </div>
+                </div>
+                {request.assessedTradeInValue !== undefined && <p className="text-sm text-emerald-300">Trade-in value: {formatNaira(request.assessedTradeInValue)} · Remaining balance: {formatNaira(request.balanceDue || 0)}</p>}
+                <div className="flex flex-wrap gap-2 border-t border-slate-800 pt-4">
+                  {(['reviewing','approved','rejected','contacted'] as SwapRequestStatus[]).map(status => (
+                    <button key={status} onClick={async () => {
+                      const valueText = swapValues[request.id] ?? String(request.assessedTradeInValue ?? '');
+                      const assessedValue = valueText.trim() ? Number(valueText) : undefined;
+                      if (status === 'approved' && (assessedValue === undefined || !Number.isFinite(assessedValue) || assessedValue < 0 || assessedValue > request.targetProductPrice)) {
+                        showFeedback('Enter a valid trade-in value not greater than the target phone price before approving.');
+                        return;
+                      }
+                      await swapService.reviewRequest(request.id, {
+                        status,
+                        assessedTradeInValue: assessedValue,
+                        adminNotes: swapNotes[request.id] ?? request.adminNotes ?? '',
+                        customerMessage: swapMessages[request.id] ?? request.customerMessage ?? (status === 'approved' ? 'Your swap has been approved. You can now continue with the balance payment or Credably financing if selected.' : 'Your swap request status has been updated to ' + status + '.'),
+                      }, firebaseUser?.email || 'Admin');
+                      showFeedback('Swap request updated. The customer will see the update in their account.');
+                      refreshAllData();
+                    }} className={`rounded-xl border px-3 py-2 text-xs font-bold capitalize ${
+                      status === 'approved' ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300' :
+                      status === 'rejected' ? 'border-rose-500/30 bg-rose-500/15 text-rose-300' :
+                      status === 'contacted' ? 'border-blue-500/30 bg-blue-500/15 text-blue-300' :
+                      'border-slate-700 bg-slate-950 text-slate-300'
+                    }`}>{status}</button>
+                  ))}
+                </div>
+              </article>
+            ))}
           </div>
         )}
 
