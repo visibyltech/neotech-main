@@ -122,7 +122,36 @@ service cloud.firestore {
           'wantsCredably',
           'status',
           'createdAt'
-        ]);
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'userId',
+          'customerName',
+          'customerEmail',
+          'customerPhone',
+          'targetProductId',
+          'targetProductName',
+          'targetProductPrice',
+          'currentPhoneBrand',
+          'currentPhoneModel',
+          'currentPhoneStorage',
+          'currentPhoneRam',
+          'currentPhoneCondition',
+          'batteryHealth',
+          'hasCracks',
+          'hasScreenIssues',
+          'hasOtherFaults',
+          'faultDetails',
+          'accessoriesIncluded',
+          'ownershipProofUrl',
+          'ownershipProofName',
+          'wantsCredably',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.ownershipProofUrl is string
+        && request.resource.data.ownershipProofUrl.size() > 0;
 
       allow get, list: if isAdmin()
         || (isSignedIn() && resource.data.userId == request.auth.uid);
