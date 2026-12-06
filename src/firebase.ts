@@ -51,7 +51,7 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 }
 
 const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = getFirestore(app);
 export const auth = getAuth(app);
 
 export async function testConnection() {
