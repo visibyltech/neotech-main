@@ -19,6 +19,7 @@ import { settingsService } from '../services/settingsService';
 import { formatNaira } from '../utils/formatters';
 import { Order, PaymentMethod, BusinessSettings } from '../types';
 import confetti from 'canvas-confetti';
+import { nigeriaLgas, nigerianStates } from '../data/nigeriaLgas';
 
 interface CheckoutViewProps {
   onNavigate: (view: string, params?: any) => void;
@@ -26,7 +27,7 @@ interface CheckoutViewProps {
 }
 
 export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenReceipt }) => {
-  const { items, subtotal, deliveryFee, totalPrice, fulfillmentType, selectedState, deliveryDetails, clearCart } = useCart();
+  const { items, subtotal, deliveryFee, totalPrice, fulfillmentType, selectedState, setSelectedState, deliveryDetails, clearCart } = useCart();
   const { firebaseUser, profile, openAuthModal } = useAuth();
 
   // Form states
@@ -34,6 +35,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
   const [customerEmail, setCustomerEmail] = useState(profile?.email || firebaseUser?.email || '');
   const [customerPhone, setCustomerPhone] = useState(deliveryDetails.recipientPhone || profile?.phone || '');
   const [deliveryLga, setDeliveryLga] = useState(deliveryDetails.lga || '');
+  const availableLgas = nigeriaLgas[selectedState] || [];
+  React.useEffect(() => {
+    if (!nigerianStates.includes(selectedState)) setSelectedState('Lagos');
+  }, [selectedState, setSelectedState]);
   const [fullAddress, setFullAddress] = useState(deliveryDetails.fullAddress || '');
   const [deliveryInstructions, setDeliveryInstructions] = useState(deliveryDetails.instructions || '');
 
@@ -102,11 +107,29 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
     }
 
     if (paymentMethod !== 'pay-now') {
+      if (fulfillmentType === 'delivery' && (!selectedState || !deliveryLga.trim() || !fullAddress.trim() || !customerName.trim() || !customerPhone.trim())) {
+        setErrorMessage('Please complete your delivery state, LGA, recipient name, phone number and full address before continuing.');
+        return;
+      }
       if (items.length !== 1) {
         setErrorMessage('Buy Now Pay Later and Save to Buy currently apply to one product at a time. Please keep only one product in your cart to continue.');
         return;
       }
-      onNavigate(paymentMethod === 'save-to-buy' ? 'save-to-buy' : 'bnpl', { productId: items[0].productId });
+      onNavigate(paymentMethod === 'save-to-buy' ? 'save-to-buy' : 'bnpl', {
+        productId: items[0].productId,
+        delivery: {
+          fulfillmentType,
+          state: selectedState,
+          lga: deliveryLga.trim(),
+          fullAddress: fullAddress.trim(),
+          instructions: deliveryInstructions.trim(),
+          recipientName: customerName.trim(),
+          recipientPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim(),
+          deliveryFee,
+          total: totalPrice,
+        },
+      });
       return;
     }
 
@@ -333,126 +356,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
       )}
 
       <form onSubmit={handleSubmitOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Customer & Delivery Details */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Customer Info Card */}
-          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-            <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">1</span>
-              Customer Details
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="sm:col-span-2">
-                <label className="block text-slate-300 font-medium mb-1">Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="e.g. Damilola Ojo"
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Email Address *</label>
-                <input
-                  type="email"
-                  required
-                  value={customerEmail}
-                  onChange={(e) => setCustomerEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Phone Number *</label>
-                <input
-                  type="tel"
-                  required
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="e.g. 0814 902 4432"
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Fulfillment Details Card */}
-          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-            <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">2</span>
-              {fulfillmentType === 'delivery' ? 'Delivery Address in Nigeria' : 'Store Pickup Location'}
-            </h3>
-
-            {fulfillmentType === 'delivery' ? (
-              <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-slate-300 font-medium mb-1">State</label>
-                    <input
-                      type="text"
-                      disabled
-                      value={selectedState}
-                      className="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3.5 py-2 text-slate-400 cursor-not-allowed font-semibold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-slate-300 font-medium mb-1">LGA (Local Government Area)</label>
-                    <input
-                      type="text"
-                      value={deliveryLga}
-                      onChange={(e) => setDeliveryLga(e.target.value)}
-                      placeholder="e.g. Ikeja, Eti-Osa, Abuja Municipal"
-                      className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Full Street Address *</label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={fullAddress}
-                    onChange={(e) => setFullAddress(e.target.value)}
-                    placeholder="House / Apartment number, street name, landmark"
-                    className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Additional Delivery Instructions (Optional)</label>
-                  <input
-                    type="text"
-                    value={deliveryInstructions}
-                    onChange={(e) => setDeliveryInstructions(e.target.value)}
-                    placeholder="e.g. Call upon arrival at estate gate"
-                    className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
-                <div className="flex items-center gap-2 text-white font-bold">
-                  <Store className="w-4 h-4 text-emerald-400" />
-                  <span>Neo Tech Gadget — Robinson Plaza Store</span>
-                </div>
-                <p className="text-slate-400">
-                  SHOP C38, ROBINSON PLAZA, DECO ROAD, WARRI, DELTA STATE, NIGERIA
-                </p>
-                <p className="text-[11px] text-emerald-400 font-semibold">
-                  ✓ Ready for collection 2 hours after payment verification.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Payment Method Card */}
+        <div className="lg:col-span-12">          {/* Payment method selector and instructions */}
           <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-5">
             <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">3</span>
@@ -460,11 +364,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
             </h3>
 
             {/* Select how you want to pay for this order */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               {([
-                { value: 'pay-now', title: 'Buy and Pay Now', detail: 'Transfer and upload receipt', icon: Building },
-                { value: 'credably-bnpl', title: 'Buy Now Pay Later', detail: 'Apply through Credably', icon: ShieldCheck },
-                { value: 'save-to-buy', title: 'Save to Buy', detail: 'Choose a savings schedule', icon: Store },
+                { value: 'pay-now', title: 'Pay Now', detail: 'Bank transfer', icon: Building },
+                { value: 'credably-bnpl', title: 'Buy Now Pay Later', detail: 'Credably financing', icon: ShieldCheck },
+                { value: 'save-to-buy', title: 'Save to Buy', detail: 'Pay gradually', icon: Store },
               ] as const).map(option => {
                 const Icon = option.icon;
                 return (
@@ -472,15 +376,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
                     key={option.value}
                     type="button"
                     onClick={() => setPaymentMethod(option.value)}
-                    className={`p-3 rounded-xl border text-left transition ${
+                    className={`min-w-0 p-2 sm:p-3 rounded-xl border text-left transition ${
                       paymentMethod === option.value
                         ? 'bg-red-600/10 border-red-500 text-white'
                         : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                     }`}
                   >
                     <Icon className="w-4 h-4 mb-2" />
-                    <span className="block text-xs font-bold">{option.title}</span>
-                    <span className="block text-[10px] mt-1 opacity-80">{option.detail}</span>
+                    <span className="block text-[10px] sm:text-xs font-bold leading-tight">{option.title}</span>
+                    <span className="block text-[9px] sm:text-[10px] mt-1 opacity-80 leading-tight">{option.detail}</span>
                   </button>
                 );
               })}
@@ -574,7 +478,134 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
                 )}
               </div>
             )}
+          </div></div>
+
+        {/* Left Column: Customer & Delivery Details */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Customer Info Card */}
+          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
+            <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+              Customer Details
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="sm:col-span-2">
+                <label className="block text-slate-300 font-medium mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="e.g. Damilola Ojo"
+                  className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-medium mb-1">Email Address *</label>
+                <input
+                  type="email"
+                  required
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-medium mb-1">Phone Number *</label>
+                <input
+                  type="tel"
+                  required
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="e.g. 0814 902 4432"
+                  className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
+                />
+              </div>
+            </div>
           </div>
+
+          {/* Fulfillment Details Card */}
+          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
+            <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+              {fulfillmentType === 'delivery' ? 'Delivery Address in Nigeria' : 'Store Pickup Location'}
+            </h3>
+
+            {fulfillmentType === 'delivery' ? (
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">State</label>
+                    <select
+                      required
+                      value={selectedState}
+                      onChange={(e) => { setSelectedState(e.target.value); setDeliveryLga(''); }}
+                      className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
+                    >
+                      <option value="">Select state</option>
+                      {nigerianStates.map(state => <option key={state} value={state}>{state}</option>)}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">LGA (Local Government Area)</label>
+                    <select
+                      required
+                      value={deliveryLga}
+                      onChange={(e) => setDeliveryLga(e.target.value)}
+                      disabled={!availableLgas.length}
+                      className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500 disabled:opacity-50"
+                    >
+                      <option value="">Select local government area</option>
+                      {availableLgas.map(lga => <option key={lga} value={lga}>{lga}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-medium mb-1">Full Street Address *</label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={fullAddress}
+                    onChange={(e) => setFullAddress(e.target.value)}
+                    placeholder="House / Apartment number, street name, landmark"
+                    className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-medium mb-1">Additional Delivery Instructions (Optional)</label>
+                  <input
+                    type="text"
+                    value={deliveryInstructions}
+                    onChange={(e) => setDeliveryInstructions(e.target.value)}
+                    placeholder="e.g. Call upon arrival at estate gate"
+                    className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-red-500"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+                <div className="flex items-center gap-2 text-white font-bold">
+                  <Store className="w-4 h-4 text-emerald-400" />
+                  <span>Neo Tech Gadget — Robinson Plaza Store</span>
+                </div>
+                <p className="text-slate-400">
+                  SHOP C38, ROBINSON PLAZA, DECO ROAD, WARRI, DELTA STATE, NIGERIA
+                </p>
+                <p className="text-[11px] text-emerald-400 font-semibold">
+                  ✓ Ready for collection 2 hours after payment verification.
+                </p>
+              </div>
+            )}
+          </div>
+
+
         </div>
 
         {/* Right Column: Order Review & Placement */}
