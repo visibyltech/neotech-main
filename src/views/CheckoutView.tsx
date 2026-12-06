@@ -36,6 +36,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
   const [customerPhone, setCustomerPhone] = useState(deliveryDetails.recipientPhone || profile?.phone || '');
   const [deliveryLga, setDeliveryLga] = useState(deliveryDetails.lga || '');
   const availableLgas = nigeriaLgas[selectedState] || [];
+  const effectiveDeliveryFee = fulfillmentType === 'delivery' && selectedState === 'Lagos' && deliveryLga === 'Lagos Island' ? 3500 : deliveryFee;
+  const checkoutTotalPrice = subtotal + effectiveDeliveryFee;
   React.useEffect(() => {
     if (selectedState && !nigerianStates.includes(selectedState)) setSelectedState('');
   }, [selectedState, setSelectedState]);
@@ -146,9 +148,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
               instructions: deliveryInstructions.trim(),
               recipientName: customerName.trim(),
               recipientPhone: customerPhone.trim(),
-              deliveryFee,
+              deliveryFee: effectiveDeliveryFee,
             } : { pickup: true },
-            total: totalPrice,
+            total: checkoutTotalPrice,
             returnUrl: window.location.origin,
           }),
         });
@@ -221,8 +223,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
         customerPhone: customerPhone.trim(),
         items: orderItems,
         subtotal,
-        deliveryFee,
-        total: totalPrice,
+        deliveryFee: effectiveDeliveryFee,
+        total: checkoutTotalPrice,
         fulfillmentType,
         deliveryAddress: fulfillmentType === 'delivery' ? {
           state: selectedState,
@@ -707,13 +709,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
                   {fulfillmentType === 'pickup' ? (
                     <span className="text-emerald-400">FREE (Pickup)</span>
                   ) : (
-                    formatNaira(deliveryFee)
+                    formatNaira(effectiveDeliveryFee)
                   )}
                 </span>
               </div>
               <div className="flex justify-between text-base font-black text-white pt-2 border-t border-slate-800">
                 <span>Total Payable:</span>
-                <span className="text-2xl text-red-500 tracking-tight">{formatNaira(totalPrice)}</span>
+                <span className="text-2xl text-red-500 tracking-tight">{formatNaira(checkoutTotalPrice)}</span>
               </div>
             </div>
 
