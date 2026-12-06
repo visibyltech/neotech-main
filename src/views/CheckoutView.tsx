@@ -37,7 +37,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ onNavigate, onOpenRe
   const [deliveryLga, setDeliveryLga] = useState(deliveryDetails.lga || '');
   const availableLgas = nigeriaLgas[selectedState] || [];
   React.useEffect(() => {
-    if (!nigerianStates.includes(selectedState)) setSelectedState('Lagos');
+    if (selectedState && !nigerianStates.includes(selectedState)) setSelectedState('');
   }, [selectedState, setSelectedState]);
   const [fullAddress, setFullAddress] = useState(deliveryDetails.fullAddress || '');
   const [deliveryInstructions, setDeliveryInstructions] = useState(deliveryDetails.instructions || '');
