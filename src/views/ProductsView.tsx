@@ -50,6 +50,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
 
   const filteredProducts = useMemo(() => {
     return products.filter(p => {
+      if (p.isHidden) return false;
       // Search
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
