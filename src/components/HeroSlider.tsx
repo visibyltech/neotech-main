@@ -57,10 +57,10 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ products, onNavigate, on
         src={image}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-[2px] transition-opacity duration-700"
+        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-[1px] transition-opacity duration-700"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-slate-950/25" />
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/10" />
+      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-slate-950/10" />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-slate-950/5" />
 
       <div className="relative z-10 grid min-h-[350px] sm:min-h-[410px] grid-cols-[1.08fr_0.92fr] items-center gap-1 px-5 py-8 sm:px-10 sm:py-10">
         <div className="min-w-0 py-3">
