@@ -2,7 +2,6 @@ import {
   collection,
   doc,
   getDocs,
-  getDoc,
   setDoc,
   updateDoc,
   query,
@@ -20,17 +19,7 @@ export const bnplService = {
     const totalInterest = Math.round(financedAmount * (interestRatePercent / 100) * tenureMonths);
     const totalRepayable = financedAmount + totalInterest;
     const monthlyInstallment = Math.round(totalRepayable / tenureMonths);
-
-    return {
-      productPrice: price,
-      downPayment,
-      financedAmount,
-      tenureMonths,
-      monthlyInstallment,
-      totalInterest,
-      totalRepayable,
-      interestRatePercent,
-    };
+    return { productPrice: price, downPayment, financedAmount, tenureMonths, monthlyInstallment, totalInterest, totalRepayable, interestRatePercent };
   },
 
   async submitApplication(params: {
@@ -47,30 +36,20 @@ export const bnplService = {
     bvnOrNin: string;
     orderId?: string;
   }): Promise<BNPLApplication> {
-    const financing = this.calculateFinancing(params.productPrice, params.tenureMonths);
+    // Do not create a local "pending" application. Only persist after Credably
+    // confirms receipt with a real upstream application identifier.
+    const res = await fetch('/api/credably/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...params, price: params.productPrice }),
+    });
 
-    let credablyRef = `CRD-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    try {
-      // Call backend Credably API proxy
-      const res = await fetch('/api/credably/apply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...params,
-          price: params.productPrice,
-        }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.data?.applicationId) {
-          credablyRef = json.data.applicationId;
-        }
-      }
-    } catch (apiErr) {
-      console.warn('Credably server route note (using generated ref):', apiErr);
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload?.success || !payload?.data?.applicationId) {
+      throw new Error(payload?.error || 'Credably did not confirm this application. No application was submitted.');
     }
 
+    const financing = this.calculateFinancing(params.productPrice, params.tenureMonths);
     const appId = `bnpl_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     const application: BNPLApplication = {
       id: appId,
@@ -87,10 +66,10 @@ export const bnplService = {
       employmentStatus: params.employmentStatus,
       monthlyIncome: params.monthlyIncome,
       bvnOrNinMasked: '***' + String(params.bvnOrNin).slice(-4),
-      credablyReference: credablyRef,
-      status: 'pending',
+      credablyReference: payload.data.applicationId,
+      status: payload.data.status || 'pending',
       orderId: params.orderId,
-      credablyDecisionNotes: 'Application lodged with Credably credit scoring engine. Awaiting credit decision.',
+      credablyDecisionNotes: 'Credably confirmed receipt of the application.',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -100,7 +79,7 @@ export const bnplService = {
       return application;
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, `${BNPL_COL}/${appId}`);
-      return application;
+      throw err;
     }
   },
 
@@ -127,11 +106,7 @@ export const bnplService = {
     }
   },
 
-  async updateApplicationStatus(
-    appId: string,
-    status: BNPLApplication['status'],
-    notes?: string
-  ): Promise<void> {
+  async updateApplicationStatus(appId: string, status: BNPLApplication['status'], notes?: string): Promise<void> {
     try {
       await updateDoc(doc(db, BNPL_COL, appId), {
         status,
