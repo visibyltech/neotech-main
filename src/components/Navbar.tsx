@@ -35,13 +35,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   searchQuery,
   onSearchChange,
 }) => {
-  const { firebaseUser, profile, openAuthModal, logout } = useAuth();
+  const { firebaseUser, profile, isAdmin, openAuthModal, logout } = useAuth();
   const { totalItems } = useCart();
   const { wishlist } = useWishlist();
 
-  const canAccessAdminPortal = Boolean(
-    firebaseUser?.email?.trim().toLowerCase() === 'usitakatelvin@gmail.com'
-  );
+  const canAccessAdminPortal = isAdmin;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
