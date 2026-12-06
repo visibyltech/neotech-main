@@ -229,6 +229,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
 
                   <button
+                    onClick={() => handleNavClick('swap')}
+                    className="w-full text-left px-4 py-2 text-sm text-emerald-300 hover:text-white hover:bg-slate-800/60 flex items-center gap-2.5 transition"
+                  >
+                    <Smartphone className="w-4 h-4 text-emerald-400" />
+                    My Swap Requests
+                  </button>
+
+                  <button
                     onClick={() => handleNavClick('dashboard', { tab: 'bnpl' })}
                     className="w-full text-left px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-800/60 flex items-center gap-2.5 transition"
                   >
@@ -348,6 +356,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           <button
+            onClick={() => handleNavClick('swap')}
+            className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 transition ${
+              currentView === 'swap' ? 'bg-emerald-600 text-white' : 'text-emerald-400 hover:text-emerald-300 hover:bg-slate-900'
+            }`}
+          >
+            Phone Swap
+          </button>
+
+          <button
             onClick={() => handleNavClick('products', { category: 'phone-accessories' })}
             className="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 transition"
           >
@@ -414,6 +431,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="w-full text-left px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-900 rounded-lg"
             >
               Brand-New iPhones
+            </button>
+            <button
+              onClick={() => handleNavClick('swap')}
+              className="w-full text-left px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-900 rounded-lg"
+            >
+              Phone Swap / Trade-In
             </button>
             <button
               onClick={() => handleNavClick('products', { category: 'apple-iphone', condition: 'uk-used' })}
