@@ -97,6 +97,40 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Phone swap / trade-in requests
+    // Customers can create and read only their own requests.
+    // Only an authenticated administrator can review, approve or reject.
+    match /swapRequests/{swapId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasAll([
+          'userId',
+          'customerName',
+          'customerEmail',
+          'customerPhone',
+          'targetProductId',
+          'targetProductName',
+          'targetProductPrice',
+          'currentPhoneBrand',
+          'currentPhoneModel',
+          'currentPhoneStorage',
+          'currentPhoneRam',
+          'currentPhoneCondition',
+          'ownershipProofUrl',
+          'ownershipProofName',
+          'wantsCredably',
+          'status',
+          'createdAt'
+        ]);
+
+      allow get, list: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
     // Business Settings (Bank details, WhatsApp, Delivery fees, etc.)
     match /businessSettings/{docId} {
       allow read: if true;
