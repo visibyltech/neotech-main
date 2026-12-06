@@ -319,10 +319,26 @@ export default async function handler(req: any, res: any) {
       message: 'Credably returned its secure customer checkout link.',
     });
   } catch (error) {
+    const providerMessage = error instanceof Error ? error.message : 'Unable to start Credably checkout.';
+
+    // Match the Luxe checkout behaviour: Credably may require the customer
+    // to complete their date of birth and identity profile in its own portal.
+    // Never fabricate a DOB or ask the merchant storefront to submit one.
+    // Handle this validation response globally because it can be returned by
+    // customer lookup/creation as well as installment creation.
+    if (/dateOfBirth|date of birth|ISO 8601 date/i.test(providerMessage)) {
+      return res.status(200).json({
+        success: true,
+        status: 'awaiting_credentials',
+        checkoutUrl: CREDABLY_CUSTOMER_PORTAL,
+        message: 'Credably needs the customer to complete their identity profile, including date of birth, in its secure portal. Continue to Credably to complete those details. No financing approval has been assumed.',
+      });
+    }
+
     const status = Number((error as any)?.status) || 502;
     return res.status(status >= 400 && status < 600 ? status : 502).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Unable to start Credably checkout.',
+      error: providerMessage,
     });
   }
 }
