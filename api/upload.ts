@@ -19,9 +19,10 @@ export default async function handler(req: any, res: any) {
     const form = new FormData();
     form.append('file', image.startsWith('data:') ? image : `data:${body.mimeType || 'image/jpeg'};base64,${image}`);
     form.append('upload_preset', uploadPreset);
+    const resourceType = body.resourceType === 'raw' ? 'raw' : 'image';
     form.append('folder', typeof body.folder === 'string' ? body.folder.slice(0, 120) : 'neotech-products');
 
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method: 'POST', body: form });
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`, { method: 'POST', body: form });
     const result = await response.json();
     if (!response.ok || !result.secure_url) {
       console.error('Cloudinary upload rejected:', result?.error?.message || response.status);
