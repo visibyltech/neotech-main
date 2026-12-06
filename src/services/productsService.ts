@@ -14,7 +14,6 @@ import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Product, Category, Banner } from '../types';
 import { INITIAL_CATEGORIES, INITIAL_BANNERS } from './seedData';
 import { LEGACY_CATALOG_GZIP_BASE64 } from './legacyCatalogData';
-import { LEGACY_CATALOG_GZIP_BASE64 } from './legacyCatalogData';
 
 const PRODUCTS_COL = 'products';
 const CATEGORIES_COL = 'categories';
